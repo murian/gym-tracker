@@ -47,13 +47,13 @@ h1{font:700 34px/1.05 'Barlow Condensed',Barlow,sans-serif;letter-spacing:-.01em
 .wk b{display:block;font:700 28px/1.1 'Barlow Condensed',sans-serif}
 .wk span{color:var(--mute)}
 .note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--gc) 14%,var(--bg));font-size:15px}
-.days{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:12px 0;margin-top:14px;border-bottom:1px solid var(--line)}
-.days button{min-height:64px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer;padding:6px 4px;line-height:1.15}
-.days b{display:block;font:700 20px/1.05 'Barlow Condensed',sans-serif}
-.days small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.days{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:12px 0;margin-top:14px;border-bottom:1px solid var(--line)}
+.days button{min-height:64px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer;padding:6px 2px;line-height:1.15}
+.days b{display:block;font:700 19px/1.05 'Barlow Condensed',sans-serif}
+.days small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .days button[aria-selected=true]{background:var(--gc);border-color:var(--gc);color:var(--gt)}
 .days button[aria-selected=true] small{color:inherit;opacity:.85}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-left:5px;vertical-align:3px}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:3px;vertical-align:3px}
 .prog{display:flex;align-items:center;gap:12px;margin:12px 0 0;font-size:15px;color:var(--mute)}
 .meter{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .meter i{display:block;height:100%;background:var(--gc);transition:width .2s}
@@ -129,6 +129,9 @@ h2{font:600 19px/1.2 Barlow,sans-serif;margin:0}
 .pv>*{order:2}
 .pv>.figs{order:0}
 .pv>.blk-ins{order:1}
+.hd .chip{margin-left:auto;flex:none}
+.alt ul{margin:8px 0 0;padding-left:20px;font-size:16px}
+.alt li{margin-bottom:4px}
 .ins{margin:0;padding:0;list-style:none;display:grid;gap:8px}
 .ins li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
 button:focus-visible,a:focus-visible{outline:3px solid var(--gc);outline-offset:2px}
@@ -150,7 +153,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gc);outline-offset:
 <nav class="days" id="days" role="tablist" aria-label="Training day"></nav>
 <div class="prog"><span id="pct">0 of 0 sets</span><div class="meter"><i id="bar2" style="width:0"></i></div><button class="reset" id="all" type="button">Tick all</button><button class="reset" id="reset" type="button">Reset day</button></div>
 <main id="main"></main>
-<p class="foot">Tap a set circle when you finish it: the rest timer starts on its own. Ticks stay on this phone only. Tap a video to play it right here. Stats shows how many sessions you've done, missed and have left.</p>
+<p class="foot">Tap a set circle when you finish it: the rest timer starts on its own. Ticks stay on this phone only. Tap a video to play it right here. Fri has swaps for weeks without squash. Stats shows how many sessions you've done, missed and have left.</p>
 </div>
 <div class="timer" id="timer" aria-live="polite">
   <div class="tl"><span class="tlab" id="tlab">Rest timer</span><span class="tnum" id="tnum">0:00</span></div>
@@ -187,6 +190,7 @@ const D=[
 {k:'C1',n:'EZ-bar curl',p:['3×8–12','3×8–10','3×10–12'],r:30,c:'Elbows pinned to your sides, 2&nbsp;s lowering.',sw:'DB curl',v:['ez']},
 {k:'C2',n:'EZ-bar skull crusher',p:['3×10–12','3×8–10','3×10–12, drop set on the last'],r:30,c:'Lower the bar behind your head, elbows pointing up.',sw:'Cable overhead extension',v:['skull']},
 {k:'F',n:'Finisher: 6-min AMRAP',fin:1,p:['10 cal SkiErg, 10 push-ups, 10 hollow rocks','Same, beat your score','Same, beat your score'],c:'Log rounds + reps.',sw:'Row or bike',v:['ski','hollow']}]},
+{id:'fri',d:'Fri',name:'Squash',off:4,sq:1,g:{},ex:[]},
 {id:'sat',d:'Sat',name:'Hybrid',off:5,g:{W:'Warm-up · 5 min',T:'Test',A:'A · rest 2 min between sets',B:'Metcon',C:'Arm circuit · C1 → C2 → C3, then rest 45&nbsp;s'},ex:[
 {k:'WU',n:'Warm-up',wu:'2 rounds: 10 cal row, 10 PVC pass-throughs, 5 empty-bar push presses, 5 inchworms.',v:['rower','pvc']},
 {k:'A',n:'Push press',p:['5×5','5×3','Top set 1×3, then 3×5 at −15%'],s:[5,5,4],r:120,c:'Short dip, drive with the legs, lock out with your head through.',sw:'DB push press',v:['pp']},
@@ -241,11 +245,24 @@ function sets(key,n,r,name,labels){
   for(let j=0;j<n;j++){const on=!!st[j];const lab=labels?labels[j]:j+1;h+=`<button type="button" class="${labels?'wide':''}" aria-pressed="${on}" aria-label="${labels?lab:'Set '+(j+1)} of ${name}" data-key="${key}" data-i="${j}" data-r="${r}" data-n="${name}">${on&&!labels?'✓':lab}</button>`}
   return h+'</div>';
 }
-const SQ={id:'fri',d:'Fri',name:'Squash',off:4};
-const ORD=[D[0],D[1],D[2],SQ,D[3]];
+const ORD=D;
+const ALT=[
+{id:'eng',t:'Engine intervals',time:'About 35 min',why:'you feel fresh and want to get leaner faster.',steps:['5 min easy row','8 rounds: 1 min hard on the bike or SkiErg (RPE 8–9), then 1 min easy','10 min zone 2: row or incline walk at a pace where you can still talk','3 min easy cool-down'],v:['rower','ski']},
+{id:'core',t:'Core + carry circuit',time:'About 35 min',why:'your abs need more work, or Tuesday’s core work got skipped.',steps:['5 min easy row','4 rounds, 45 s rest between: 12 kettlebell swings · 10 hollow rocks · 8 ab wheel rollouts · 40 m farmer carry with heavy dumbbells · 30 s side plank each side','10 min incline treadmill walk'],v:['kbs','hollow','wheel']},
+{id:'easy',t:'Easy cardio + mobility',time:'40–60 min',why:'you are tired or sore, slept badly, are travelling, or it is a deload or test week.',steps:['40–60 min zone 2: brisk walk, easy bike ride, swim or easy row','10 min mobility: 2×10 PVC pass-throughs, 2×15 band pull-aparts, hip and hamstring stretches'],v:['pvc','apart']}];
+function absSkipped(){const tue=D[1];let n=0,sk=0;for(let w=1;w<=12;w++){const s=stat(w,tue);if(!s.done)continue;n++;if(s.per.filter(p=>/Toes|Ab wheel|crunch/i.test(p.e.n)&&p.t===0).length>=2)sk++}return n>0&&sk/n>=.5}
+function renderFri(w){
+  const easyWeek=w===4||w===8||w===12;
+  const rec=easyWeek?'easy':absSkipped()?'core':'eng';
+  const why=easyWeek?(w===12?'Saturday is your retest, so stay fresh.':'It is a deload week, so keep Friday easy.'):rec==='core'?'Your Tuesday ab work keeps going unticked.':'You have no deload this week, so push the engine.';
+  let h=`<section class="grp"><h3>Friday · squash or a swap</h3><article class="ex"><div class="hd"><span class="k">SQ</span><h2>Squash class</h2></div><p class="rx">1 h</p><p class="sub">Your usual Friday class. It counts as this week's conditioning.</p>${sets(`${w}-fri-SQ`,1,0,'Squash',['Played'])}</article></section>`;
+  h+=`<section class="grp"><h3>No squash this week? Do one of these instead</h3><p class="note" style="margin:0 0 10px"><b>This week: ${ALT.find(a=>a.id===rec).t}.</b> ${why} Keep it moderate: Saturday is Hybrid day, and chest and arms already get Mon, Thu and Sat.</p>`;
+  h+=ALT.map((a,i)=>`<article class="ex alt"><div class="hd"><span class="k">S${i+1}</span><h2>${a.t}</h2>${a.id===rec?'<span class="chip ok">Pick this week</span>':''}</div><p class="rx long">${a.time}</p><p class="sub">Best when ${a.why}</p><ul>${a.steps.map(s=>`<li>${s}</li>`).join('')}</ul>${sets(`${w}-fri-${a.id}`,1,0,a.t,['Done'])}${vids(a.v)}</article>`).join('')+'</section>';
+  $('main').innerHTML=h;
+}
 const setsOf=(e,w)=>e.wu?(e.test?2:0):e.m?1:info(e,w).n;
 function stat(w,day){
-  if(day.id==='fri'){const on=!!(done[`${w}-fri-SQ`]||[])[0];return {total:0,ticked:0,done:on,per:[]}}
+  if(day.sq){const on=['SQ','eng','core','easy'].some(k=>!!(done[`${w}-fri-${k}`]||[])[0]);return {total:0,ticked:0,done:on,per:[]}}
   let total=0,ticked=0;const per=[];
   plan(day,w).forEach(e=>{const n=setsOf(e,w);if(!n)return;const st=done[`${w}-${day.id}-${e.k}`]||[];let t=0;for(let j=0;j<n;j++)if(st[j])t++;total+=n;ticked+=t;per.push({e,t})});
   return {total,ticked,done:ticked>0,per};
@@ -258,18 +275,18 @@ function renderProgress(){
   let h='<section class="pv"><div class="figs">'+fig('Planned',60)+fig('Due so far',due)+fig('Done',dn)+fig('Missed',miss,miss>0)+fig('Still to do',60-dn)+fig('Done of due',due?Math.round(dn/due*100)+'%':'—')+'</div>';
   const chip=r=>r.miss?`<span class="chip bad">Behind ${r.miss}</span>`:r.dn>r.due?'<span class="chip ok">Ahead</span>':'<span class="chip ok">On track</span>';
   h+='<h3>By session</h3><table class="st"><thead><tr><th>Session</th><th>Done</th><th>Missed</th><th>Sets</th><th>Status</th></tr></thead><tbody>';
-  h+=rows.map(r=>`<tr><td>${r.day.d} · ${r.day.name}</td><td>${r.dn}/${r.due}</td><td>${r.miss}</td><td>${r.day.id==='fri'||r.pct===null?'—':r.pct+'%'}</td><td>${chip(r)}</td></tr>`).join('');
+  h+=rows.map(r=>`<tr><td>${r.day.d} · ${r.day.sq?'Squash or swap':r.day.name}</td><td>${r.dn}/${r.due}</td><td>${r.miss}</td><td>${r.day.id==='fri'||r.pct===null?'—':r.pct+'%'}</td><td>${chip(r)}</td></tr>`).join('');
   h+=`</tbody><tfoot><tr><td>Total</td><td>${dn}/${due}</td><td>${miss}</td><td></td><td>${chip({miss,dn,due})}</td></tr></tfoot></table>`;
   h+='<p class="sub">Done/due counts sessions whose date has passed. Sets = share of sets ticked in the sessions you did.</p>';
-  h+='<h3>Week by week</h3><div class="scroll"><table class="grid"><thead><tr><th></th>'+ORD.map(d=>`<th>${d.d}<small>${d.id==='fri'?'Squash':d.name}</small></th>`).join('')+'</tr></thead><tbody>';
+  h+='<h3>Week by week</h3><div class="scroll"><table class="grid"><thead><tr><th></th>'+ORD.map(d=>`<th>${d.d}<small>${d.name}</small></th>`).join('')+'</tr></thead><tbody>';
   for(let w=1;w<=12;w++){h+=`<tr class="${w===tw?'cur':''}"><th>W${w}<small>${fmt(dateOf(w,0)).replace(/^\w+ /,'')}</small></th>`;ORD.forEach(day=>{const s=stat(w,day),isDue=dateOf(w,day.off)<today;const c=s.done?'ok':isDue?'miss':'up';const nx=w===tw&&day.id===todayDay;h+=`<td><button type="button" class="gc ${c}${nx?' nx':''}" data-w="${w}" data-d="${day.id}" aria-label="Week ${w} ${day.d}: ${s.done?'done':isDue?'missed':'to come'}">${s.done?'✓':isDue?'✗':''}</button></td>`});h+='</tr>'}
-  h+='</tbody></table></div><p class="sub">Tap a gym cell to open that session (use Tick all to log a past one). Tap a squash cell to tick it.</p>';
+  h+='</tbody></table></div><p class="sub">Tap any cell to open that session. Use Tick all to log a past gym session; on Friday, tick squash or the swap you did.</p>';
   const ins=[];
   if(!miss)ins.push('<b>On track.</b> Every session due so far is done.');
   else ins.push(`<b>Behind by ${miss}.</b> Missed: ${rows.filter(r=>r.miss).map(r=>r.missed.map(w=>`${r.day.d} W${w}`).join(', ')).join(', ')}.`);
   if(rows[2].miss)ins.push('<b>Protect Thursday.</b> Upper B is your second chest session and your main arm session. In a busy week, drop Saturday instead.');
   const skip=[];
-  D.forEach(day=>{const cnt={};let n=0;for(let w=1;w<=12;w++){const s=stat(w,day);if(!s.done)continue;n++;s.per.forEach(p=>{if(p.e.wu||p.e.fin||p.e.m)return;cnt[p.e.n]=(cnt[p.e.n]||0)+(p.t===0?1:0)})}if(n)Object.entries(cnt).forEach(([k,c])=>{if(c/n>=.5)skip.push(`${k} (${day.d})`)})});
+  D.forEach(day=>{if(day.sq)return;const cnt={};let n=0;for(let w=1;w<=12;w++){const s=stat(w,day);if(!s.done)continue;n++;s.per.forEach(p=>{if(p.e.wu||p.e.fin||p.e.m)return;cnt[p.e.n]=(cnt[p.e.n]||0)+(p.t===0?1:0)})}if(n)Object.entries(cnt).forEach(([k,c])=>{if(c/n>=.5)skip.push(`${k} (${day.d})`)})});
   if(skip.length)ins.push(`<b>Often left unticked:</b> ${skip.join(', ')}. ${skip.some(s=>/Toes|Ab wheel|crunch/i.test(s))?'That includes ab work, which matters for your midsection goal. ':''}Tick them if you did them; if not, they're the first thing to fit back in.`);
   const low=rows.filter(r=>r.day.id!=='fri'&&r.pct!==null&&r.pct<70);
   if(low.length&&!skip.length)ins.push(`<b>Partial sessions:</b> ${low.map(r=>`${r.day.d} ${r.pct}%`).join(', ')} of sets ticked.`);
@@ -291,9 +308,10 @@ function render(){
   renderBar();
   $('wk').innerHTML=`<b>Week ${W} · ${p[0]} · ${p[1]}</b><span>${p[2]}</span>`;
   $('pre').innerHTML=diff<0&&W===1?'<p class="note"><b>Starts Mon 7 Dec.</b> This weekend (5–6 Dec): morning weigh-in, waist, photos, then test max strict pull-ups and max push-ups.</p>':'';
-  $('days').innerHTML=D.map(d=>`<button type="button" role="tab" aria-selected="${d.id===DAY}" data-d="${d.id}"><b>${d.d}${W===tw&&d.id===todayDay?`<span class="dot" title="${isToday?'Today':'Next session'}"></span>`:''}</b><small>${d.name}</small><small>${fmt(dateOf(W,d.off)).replace(/^\w+ /,'')}</small></button>`).join('')+`<button type="button" role="tab" aria-selected="${DAY==='prog'}" data-d="prog"><b>Stats</b><small>Progress</small><small>12 weeks</small></button>`;
-  document.querySelector('.prog').hidden=DAY==='prog';
+  $('days').innerHTML=D.map(d=>`<button type="button" role="tab" aria-selected="${d.id===DAY}" data-d="${d.id}"><b>${d.d}${W===tw&&d.id===todayDay?`<span class="dot" title="${isToday?'Today':'Next session'}"></span>`:''}</b><small>${d.name}</small><small>${fmt(dateOf(W,d.off)).replace(/^\w+ /,'')}</small></button>`).join('')+`<button type="button" role="tab" aria-selected="${DAY==='prog'}" data-d="prog"><b>Stats</b><small>Totals</small><small>W1–12</small></button>`;
+  document.querySelector('.prog').hidden=DAY==='prog'||DAY==='fri';
   if(DAY==='prog'){renderProgress();return}
+  if(DAY==='fri'){renderFri(W);return}
   const day=D.find(d=>d.id===DAY);
   const ex=plan(day,W);
   let h='',cur=null;
@@ -319,7 +337,7 @@ $('bar').addEventListener('click',ev=>{const b=ev.target.closest('.pl');if(!b)re
 $('days').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;DAY=b.dataset.d;render();window.scrollTo({top:$('days').offsetTop-4,behavior:'smooth'})});
 function closeVids(){document.querySelectorAll('.player:not([hidden])').forEach(p=>{p.innerHTML='';p.hidden=true});document.querySelectorAll('.vrow[aria-expanded=true]').forEach(r=>r.setAttribute('aria-expanded','false'));document.querySelectorAll('.yt').forEach(a=>a.remove())}
 function openVid(r){const open=r.getAttribute('aria-expanded')==='true';closeVids();if(open)return;const p=r.nextElementSibling,id=r.dataset.v;const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;f.title=r.dataset.t;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;p.appendChild(f);p.hidden=false;r.setAttribute('aria-expanded','true');const a=document.createElement('a');a.className='yt';a.href=`https://www.youtube.com/watch?v=${id}`;a.target='_blank';a.rel='noopener';a.textContent='Not playing? Open on YouTube';p.after(a)}
-$('main').addEventListener('click',ev=>{const gc=ev.target.closest('.gc');if(gc){const w=+gc.dataset.w,d=gc.dataset.d;if(d==='fri'){const k=`${w}-fri-SQ`;done[k]=[!(done[k]||[])[0]];save();render()}else{W=w;DAY=d;render();window.scrollTo({top:$('days').offsetTop-4,behavior:'smooth'})}return}const vr=ev.target.closest('.vrow');if(vr){openVid(vr);return}const b=ev.target.closest('.sets button');if(!b)return;const k=b.dataset.key,i=+b.dataset.i;const st=done[k]||[];st[i]=!st[i];done[k]=st;save();const on=st[i];b.setAttribute('aria-pressed',on);if(!b.classList.contains('wide'))b.textContent=on?'✓':i+1;prog();const r=+b.dataset.r;if(on&&r>0)startT(r,b.dataset.n)});
+$('main').addEventListener('click',ev=>{const gc=ev.target.closest('.gc');if(gc){const w=+gc.dataset.w,d=gc.dataset.d;W=w;DAY=d;render();window.scrollTo({top:$('days').offsetTop-4,behavior:'smooth'});return}const vr=ev.target.closest('.vrow');if(vr){openVid(vr);return}const b=ev.target.closest('.sets button');if(!b)return;const k=b.dataset.key,i=+b.dataset.i;const st=done[k]||[];st[i]=!st[i];done[k]=st;save();const on=st[i];b.setAttribute('aria-pressed',on);if(!b.classList.contains('wide'))b.textContent=on?'✓':i+1;prog();const r=+b.dataset.r;if(on&&r>0)startT(r,b.dataset.n)});
 $('all').addEventListener('click',()=>{const day=D.find(d=>d.id===DAY);if(!day)return;plan(day,W).forEach(e=>{const n=setsOf(e,W);if(n)done[`${W}-${DAY}-${e.k}`]=Array(n).fill(true)});save();render()});
 $('reset').addEventListener('click',()=>{Object.keys(done).forEach(k=>{if(k.startsWith(`${W}-${DAY}-`))delete done[k]});save();render()});
 T.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s){startT(+b.dataset.s,'manual');return}if(b.id==='tplus'){tEnd+=15000;tick()}if(b.id==='tstop')stopT()});
