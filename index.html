@@ -101,6 +101,20 @@ h2{font:600 19px/1.2 Barlow,sans-serif;margin:0}
 .timer.run .trun{display:flex}
 .timer.run .tpre{display:none}
 .timer.go{background:var(--red);color:#fff}
+.timer{gap:8px}
+.timer .tl{flex:1 1 auto;min-width:0}
+.timer .tb{gap:4px;flex-wrap:nowrap;flex:none}
+.timer .tb button{padding:0 4px;min-width:44px}
+.timer button.snd{padding:0;width:44px;flex:none;display:grid;place-items:center}
+.snd svg{width:22px;height:22px}
+.snd .off{display:none}
+.snd[aria-pressed=false] .on{display:none}
+.snd[aria-pressed=false] .off{display:block}
+.snd[aria-pressed=false]{opacity:.7}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;margin:10px 0 0}
+.opt[hidden]{display:none}
+.opt input{width:22px;height:22px;accent-color:var(--gc);flex:none;margin:0}
+.opt small{color:var(--mute)}
 .prog[hidden]{display:none}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:8px;margin-top:16px}
 .fig{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -162,11 +176,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--gc);outline-offset:
 <nav class="days" id="days" role="tablist" aria-label="Training day"></nav>
 <div class="prog"><span id="pct">0 of 0 sets</span><div class="meter"><i id="bar2" style="width:0"></i></div><button class="reset" id="all" type="button">Tick all</button><button class="reset" id="reset" type="button">Reset day</button></div>
 <main id="main"></main>
-<p class="foot">Tap a set circle when you finish it: the rest timer starts on its own. Ticks stay on this phone only. Tap a video to play it right here. The grey box shows what you lifted last time, from your sheet. Use Main/Swap to record which version you did. Fri has swaps for weeks without squash. Stats shows how many sessions you've done, missed and have left.</p>
+<p class="foot">Tap a set circle when you finish it: the rest timer starts on its own. Ticks stay on this phone only. Tap a video to play it right here. The grey box shows what you lifted last time, from your sheet. Use Main/Swap to record which version you did. Fri has swaps for weeks without squash. Stats shows how many sessions you've done, missed and have left. The rest timer beeps 3-2-1 and then three times when rest is over; the bell in the timer bar turns the sound on or off.</p>
+<label class="opt" id="silentOpt"><input type="checkbox" id="silent"><span>Beep even when the iPhone is on silent <small>(stops music from other apps)</small></span></label>
 </div>
 <div class="timer" id="timer" aria-live="polite">
   <div class="tl"><span class="tlab" id="tlab">Rest timer</span><span class="tnum" id="tnum">0:00</span></div>
-  <div class="tb tpre"><button type="button" data-s="60">60&nbsp;s</button><button type="button" data-s="90">90&nbsp;s</button><button type="button" data-s="120">2:00</button><button type="button" data-s="150">2:30</button></div>
+  <button type="button" id="snd" class="snd" aria-pressed="true" aria-label="Beep when rest ends" title="Beep when rest ends"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.2c-.3.4 0 .8.4.8h14.4c.4 0 .7-.4.4-.8L18 12.6V9a6 6 0 0 0-6-6zm-2.4 14.5a2.5 2.5 0 0 0 4.8 0z"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a6 6 0 0 0-6 6v3.6L4.4 15.2c-.3.4 0 .8.4.8h14.4c.4 0 .7-.4.4-.8L18 12.6V9a6 6 0 0 0-6-6zm-2.4 14.5a2.5 2.5 0 0 0 4.8 0z" opacity=".55"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <div class="tb tpre"><button type="button" data-s="60">1:00</button><button type="button" data-s="90">1:30</button><button type="button" data-s="120">2:00</button><button type="button" data-s="150">2:30</button></div>
   <div class="tb trun"><button type="button" id="tplus">+15&nbsp;s</button><button type="button" id="tstop">Stop</button></div>
 </div>
 <script>
@@ -358,14 +374,26 @@ function prog(){
   $('pct').textContent=`${n} of ${b.length} done`;
   $('bar2').style.width=(b.length?n/b.length*100:0)+'%';
 }
-let tEnd=0,tInt=null,ac=null;
+let tEnd=0,tInt=null,ac=null,sched=[],wl=null,soundOn=true,silentMode=false;
+try{soundOn=localStorage.getItem('tp-sound')!=='off';silentMode=localStorage.getItem('tp-silent')==='on'}catch(e){}
 const T=$('timer');
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}}
-function beep(){try{if(!ac)return;[0,.45].forEach(o=>{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=880;g.gain.value=.18;s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+.3)})}catch(e){}try{if(navigator.vibrate)navigator.vibrate([250,150,250])}catch(e){}}
-function tick(){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('tnum').textContent=mmss(left);if(left<=0){clearInterval(tInt);tInt=null;T.classList.remove('run');T.classList.add('go');$('tlab').textContent='Rest over: next set';beep()}}
-function startT(sec,lbl){unlock();T.classList.remove('go');T.classList.add('run');$('tlab').textContent='Rest · '+lbl;tEnd=Date.now()+sec*1000;clearInterval(tInt);tInt=setInterval(tick,250);tick()}
-function stopT(){clearInterval(tInt);tInt=null;T.classList.remove('run','go');$('tlab').textContent='Rest timer';$('tnum').textContent='0:00'}
+function setSession(){try{if(navigator.audioSession)navigator.audioSession.type=silentMode?'playback':'ambient'}catch(e){}}
+function unlock(){setSession();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}}
+function tone(t,f,d,v,track){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.setValueAtTime(v,t+d-.04);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02);if(track!==false)sched.push(o)}
+function cancelBeeps(){sched.forEach(o=>{try{o.stop()}catch(e){}});sched=[]}
+function scheduleBeeps(sec){cancelBeeps();if(!soundOn||!ac)return;try{sec=Math.max(0,sec);const t0=ac.currentTime+sec;[3,2,1].forEach(k=>{if(sec>k+.2)tone(t0-k,880,.09,.12)});[0,.3,.6].forEach(o=>tone(t0+o,1175,.2,.2))}catch(e){}}
+async function awake(on){try{if(on){if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){}}
+function tick(){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('tnum').textContent=mmss(left);if(left<=0){clearInterval(tInt);tInt=null;T.classList.remove('run');T.classList.add('go');$('tlab').textContent='Rest over: next set';if(soundOn&&ac&&ac.state!=='running'){try{ac.resume().then(()=>scheduleBeeps(0)).catch(()=>{})}catch(e){}}try{if(navigator.vibrate)navigator.vibrate([250,150,250,150,400])}catch(e){}setTimeout(()=>{if(!tInt)awake(false)},3000)}}
+function startT(sec,lbl){unlock();scheduleBeeps(sec);awake(true);T.classList.remove('go');T.classList.add('run');$('tlab').textContent='Rest · '+lbl;tEnd=Date.now()+sec*1000;clearInterval(tInt);tInt=setInterval(tick,250);tick()}
+function stopT(){cancelBeeps();awake(false);clearInterval(tInt);tInt=null;T.classList.remove('run','go');$('tlab').textContent='Rest timer';$('tnum').textContent='0:00'}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!tInt)return;awake(true);try{if(ac&&ac.state!=='running')ac.resume()}catch(e){}scheduleBeeps((tEnd-Date.now())/1000)});
+const paintSnd=()=>$('snd').setAttribute('aria-pressed',String(soundOn));
+paintSnd();
+$('snd').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('tp-sound',soundOn?'on':'off')}catch(e){}paintSnd();if(soundOn){unlock();try{tone(ac.currentTime+.05,1175,.15,.2,false)}catch(e){}if(tInt)scheduleBeeps((tEnd-Date.now())/1000)}else cancelBeeps()});
+if(!('audioSession' in navigator))$('silentOpt').hidden=true;
+$('silent').checked=silentMode;
+$('silent').addEventListener('change',ev=>{silentMode=ev.target.checked;try{localStorage.setItem('tp-silent',silentMode?'on':'off')}catch(e){}setSession();if(silentMode){unlock();try{tone(ac.currentTime+.05,1175,.15,.2,false)}catch(e){}}});
 $('bar').addEventListener('click',ev=>{const b=ev.target.closest('.pl');if(!b)return;W=+b.dataset.w;render()});
 $('days').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;DAY=b.dataset.d;render();window.scrollTo({top:$('days').offsetTop-4,behavior:'smooth'})});
 function closeVids(){document.querySelectorAll('.player:not([hidden])').forEach(p=>{p.innerHTML='';p.hidden=true});document.querySelectorAll('.vrow[aria-expanded=true]').forEach(r=>r.setAttribute('aria-expanded','false'));document.querySelectorAll('.yt').forEach(a=>a.remove())}
@@ -373,7 +401,7 @@ function openVid(r){const open=r.getAttribute('aria-expanded')==='true';closeVid
 $('main').addEventListener('click',ev=>{const sg=ev.target.closest('.seg button');if(sg){const k=sg.dataset.key,s=sg.dataset.alt==='swap';if(s)alt[k]='swap';else delete alt[k];saveAlt();const box=sg.parentElement;box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.alt==='swap')===s)));const h2=box.closest('.ex').querySelector('h2');h2.innerHTML=s?`${esc(h2.dataset.swap)}<small>instead of ${esc(h2.dataset.main)}</small>`:esc(h2.dataset.main);return}const gc=ev.target.closest('.gc');if(gc){const w=+gc.dataset.w,d=gc.dataset.d;W=w;DAY=d;render();window.scrollTo({top:$('days').offsetTop-4,behavior:'smooth'});return}const vr=ev.target.closest('.vrow');if(vr){openVid(vr);return}const b=ev.target.closest('.sets button');if(!b)return;const k=b.dataset.key,i=+b.dataset.i;const st=done[k]||[];st[i]=!st[i];done[k]=st;save();const on=st[i];b.setAttribute('aria-pressed',on);if(!b.classList.contains('wide'))b.textContent=on?'✓':i+1;prog();const r=+b.dataset.r;if(on&&r>0)startT(r,b.dataset.n)});
 $('all').addEventListener('click',()=>{const day=D.find(d=>d.id===DAY);if(!day)return;plan(day,W).forEach(e=>{const n=setsOf(e,W);if(n)done[`${W}-${DAY}-${e.k}`]=Array(n).fill(true)});save();render()});
 $('reset').addEventListener('click',()=>{Object.keys(done).forEach(k=>{if(k.startsWith(`${W}-${DAY}-`))delete done[k]});save();render()});
-T.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s){startT(+b.dataset.s,'manual');return}if(b.id==='tplus'){tEnd+=15000;tick()}if(b.id==='tstop')stopT()});
+T.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.s){startT(+b.dataset.s,'manual');return}if(b.id==='tplus'){tEnd+=15000;scheduleBeeps((tEnd-Date.now())/1000);tick()}if(b.id==='tstop')stopT()});
 render();
 fetch('log.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.log)return;const same=JSON.stringify(j.log)===JSON.stringify(LOG);LOG=j.log;SYNC=j.synced||null;try{localStorage.setItem('tp-log',JSON.stringify(j))}catch(e){}if(!same)render()}).catch(()=>{});
 }
